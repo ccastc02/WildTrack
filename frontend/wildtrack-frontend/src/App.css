@@ -1,0 +1,49 @@
+.app-container {
+  text-align: center;
+  background: #0d1117;
+  color: #f0f6fc;
+  min-height: 100vh;
+  font-family: "Segoe UI", sans-serif;
+}
+
+header {
+  background: #161b22;
+  padding: 20px;
+  box-shadow: 0 0 10px #000;
+}
+
+header h1 {
+  margin: 0;
+  color: #58a6ff;
+}
+
+#map {
+  margin-top: 30px;
+  padding: 20px;
+  border-radius: 10px;
+  background: #1e232b;
+  width: 80%;
+  margin-left: auto;
+  margin-right: auto;
+  box-shadow: 0 0 10px #000;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  margin: 8px 0;
+  background: #30363d;
+  padding: 10px;
+  border-radius: 6px;
+}
+.map-container {
+  margin: 30px auto;
+  width: 90%;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+}
+
