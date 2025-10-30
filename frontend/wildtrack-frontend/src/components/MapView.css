@@ -1,0 +1,41 @@
+.map-container {
+  position: relative;
+  width: 100%;
+}
+
+.search-panel {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.search-panel input {
+  padding: 6px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  width: 200px;
+}
+
+button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 5px;
+  background-color: #1976d2;
+  color: white;
+  cursor: pointer;
+}
+
+button.clear-btn {
+  background-color: #d32f2f;
+}
+
+button:hover {
+  opacity: 0.9;
+}

@@ -1,0 +1,17 @@
+# Imagen base de Python
+FROM python:3.11-slim
+
+# Crea y usa el directorio de trabajo
+WORKDIR /app
+
+# Copia dependencias específicas para la ingesta
+COPY ./backend/requirements.txt .
+
+# Instala dependencias
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copia el código fuente del proyecto
+COPY . .
+
+# Comando por defecto (se sobreescribe en docker-compose)
+CMD ["python", "ingestion/main.py"]

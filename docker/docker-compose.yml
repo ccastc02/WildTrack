@@ -5,13 +5,30 @@ services:
     build:
       context: ..
       dockerfile: ./docker/Dockerfile.backend
+    container_name: wildtrack-backend
     ports:
       - "8000:8000"
     depends_on:
       - db
+    environment:
+      - DATABASE_URL=postgresql://wildtrack:wildtrack@db:5432/wildtrack
+    restart: unless-stopped
+
+  ingestion:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile.ingestion
+    container_name: wildtrack-ingestion
+    command: ["python", "ingestion/main.py"]
+    depends_on:
+      - db
+    environment:
+      - DATABASE_URL=postgresql://wildtrack:wildtrack@db:5432/wildtrack
+    restart: on-failure
 
   db:
     image: postgres:14
+    container_name: wildtrack-db
     environment:
       POSTGRES_USER: wildtrack
       POSTGRES_PASSWORD: wildtrack
@@ -20,17 +37,20 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
 
   frontend:
     build:
       context: ..
       dockerfile: ./docker/Dockerfile.frontend
+    container_name: wildtrack-frontend
     ports:
       - "3000:3000"
     depends_on:
       - backend
     environment:
-      - CHOKIDAR_USEPOLLING=true  # evita bugs de actualización en WSL
+      - CHOKIDAR_USEPOLLING=true
+    restart: unless-stopped
 
 volumes:
   postgres_data:
