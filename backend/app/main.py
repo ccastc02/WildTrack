@@ -1,14 +1,31 @@
 from fastapi import FastAPI
-from app.db.database import Base, engine
-from app.models.accident import Accident
+from fastapi.middleware.cors import CORSMiddleware
 from app.routes import accidents
 
-app = FastAPI(title="WildTrack API", version="0.3.0")
+app = FastAPI()
 
-Base.metadata.create_all(bind=engine)
+# Permitir CORS desde el frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-app.include_router(accidents.router)
+# 🧹 Limpieza automática en el arranque del servidor
+@app.on_event("startup")
+def startup_event():
+    try:
+        from app.routes.accidents import cleanup_old_accidents
+        print("🔄 Ejecutando limpieza automática al iniciar el backend...")
+        cleanup_old_accidents()
+    except Exception as e:
+        print(f"⚠️ Error al ejecutar la limpieza en el arranque: {e}")
+
+# Registrar las rutas
+app.include_router(accidents.router, prefix="/api", tags=["Accidents"])
 
 @app.get("/")
 def root():
-    return {"message": "API de WildTrack conectada a PostgreSQL 🚗🦌"}
+    return {"message": "Backend activo ✅"}
