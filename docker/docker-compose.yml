@@ -19,12 +19,11 @@ services:
       context: ..
       dockerfile: ./docker/Dockerfile.ingestion
     container_name: wildtrack-ingestion
-    command: ["python", "ingestion/main.py"]
     depends_on:
       - db
     environment:
       - DATABASE_URL=postgresql://wildtrack:wildtrack@db:5432/wildtrack
-    restart: on-failure
+    restart: unless-stopped
 
   db:
     image: postgres:14
