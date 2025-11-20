@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   GoogleMap,
   Marker,
@@ -17,21 +17,25 @@ function MapView() {
     libraries,
   });
 
+  const [allAccidents, setAllAccidents] = useState([]); // ✅ accidentes del backend
+  const [visibleAccidents, setVisibleAccidents] = useState([]);
   const [directions, setDirections] = useState(null);
   const [travelInfo, setTravelInfo] = useState(null);
-  const [visibleAccidents, setVisibleAccidents] = useState([]);
   const [showNoAccidentsMsg, setShowNoAccidentsMsg] = useState(false);
 
   const originRef = useRef();
   const destinationRef = useRef();
 
-  // 🐾 Accidentes simulados
-  const allAccidents = [
-    { id: 1, lat: 42.6, lng: -5.57, description: "Ciervo atropellado" },
-    { id: 2, lat: 42.65, lng: -5.55, description: "Zorro en la vía" },
-    { id: 3, lat: 42.63, lng: -5.58, description: "Corzo en carretera" },
-    { id: 4, lat: 42.8, lng: -5.3, description: "Perro en carretera" },
-  ];
+  // ✅ Cargar accidentes reales desde el backend
+  useEffect(() => {
+    fetch("http://localhost:8000/api/accidents")
+      .then((res) => res.json())
+      .then((data) => {
+        setAllAccidents(data);
+        setVisibleAccidents(data); // mostrar todos al inicio
+      })
+      .catch((err) => console.error("Error cargando accidentes:", err));
+  }, []);
 
   // 🌍 Calcula la distancia entre dos coordenadas (Haversine)
   const getDistanceKm = (lat1, lon1, lat2, lon2) => {
@@ -51,7 +55,10 @@ function MapView() {
   const filterAccidentsInRoute = (route) => {
     const path = route.overview_path;
     const filtered = allAccidents.filter((acc) =>
-      path.some((point) => getDistanceKm(acc.lat, acc.lng, point.lat(), point.lng()) < 1)
+      path.some(
+        (point) =>
+          getDistanceKm(acc.lat, acc.lng, point.lat(), point.lng()) < 1
+      )
     );
 
     if (filtered.length === 0) {
@@ -63,7 +70,7 @@ function MapView() {
     setVisibleAccidents(filtered);
   };
 
-  // 🚗 Calcula la ruta, filtra accidentes y guarda duración/distancia
+  // 🚗 Calcula la ruta y filtra accidentes
   const calculateRoute = useCallback(async () => {
     if (!originRef.current.value || !destinationRef.current.value) {
       alert("Introduce origen y destino");
@@ -87,13 +94,13 @@ function MapView() {
         duration: route.duration.text,
       });
 
-      // 👇 Filtrar accidentes en esa ruta
+      // Filtrar accidentes dentro de la ruta
       filterAccidentsInRoute(result.routes[0]);
     } catch (error) {
       alert("No se pudo calcular la ruta. Revisa los nombres introducidos.");
       console.error(error);
     }
-  }, []);
+  }, [allAccidents]);
 
   // 🧹 Limpia todo
   const clearRoute = () => {
@@ -101,20 +108,12 @@ function MapView() {
     setTravelInfo(null);
     originRef.current.value = "";
     destinationRef.current.value = "";
-    setVisibleAccidents([]);
+    setVisibleAccidents(allAccidents); // volver a mostrar todos
     setShowNoAccidentsMsg(false);
   };
 
   if (loadError) return <div>Error cargando el mapa 😢</div>;
   if (!isLoaded) return <div>Cargando mapa...</div>;
-
-  // 👇 Determinar qué accidentes mostrar
-  const accidentsToShow =
-    directions && visibleAccidents.length > 0
-      ? visibleAccidents
-      : !directions
-      ? allAccidents
-      : [];
 
   return (
     <div className="map-container">
@@ -146,11 +145,11 @@ function MapView() {
 
       {/* Mapa principal */}
       <GoogleMap
-        zoom={12}
+        zoom={7}
         center={center}
         mapContainerStyle={{ height: "85vh", width: "100%" }}
       >
-        {accidentsToShow.map((a) => (
+        {visibleAccidents.map((a) => (
           <Marker
             key={a.id}
             position={{ lat: a.lat, lng: a.lng }}

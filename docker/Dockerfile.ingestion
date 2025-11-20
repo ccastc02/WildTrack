@@ -2,22 +2,9 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Copiar el código de ingesta
 COPY ./ingestion /app
 
-# Instalar dependencias necesarias
-RUN apt-get update && apt-get install -y cron && \
-    pip install psycopg2-binary requests && \
-    rm -rf /var/lib/apt/lists/*
+RUN pip install psycopg2-binary requests
 
-# Crear el log vacío para evitar errores de tail
-RUN touch /var/log/ingestion.log
-
-# Añadir tarea cron para ejecutar el script 2 veces al día (6:00 y 18:00 UTC)
-RUN echo "0 6,18 * * * python3 /app/main.py >> /var/log/ingestion.log 2>&1" > /etc/cron.d/ingest-task
-
-# Dar permisos y registrar la tarea
-RUN chmod 0644 /etc/cron.d/ingest-task && crontab /etc/cron.d/ingest-task
-
-# Comando de inicio: ejecutar cron y seguir logs
-CMD ["bash", "-c", "service cron start && tail -f /var/log/ingestion.log"]
+# Comando por defecto: mantener el contenedor abierto para ejecución manual
+CMD ["sleep", "infinity"]
