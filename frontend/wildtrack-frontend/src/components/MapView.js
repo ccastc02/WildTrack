@@ -8,6 +8,7 @@ import {
 } from "@react-google-maps/api";
 import "./MapView.css";
 
+// 🗺️ Librerías y centro por defecto
 const libraries = ["places"];
 const center = { lat: 42.6, lng: -5.57 }; // León por defecto
 
@@ -17,8 +18,8 @@ function MapView() {
     libraries,
   });
 
-  const [allAccidents, setAllAccidents] = useState([]); // ✅ accidentes del backend
-  const [visibleAccidents, setVisibleAccidents] = useState([]);
+  const [allAccidents, setAllAccidents] = useState([]); // Todos los accidentes
+  const [visibleAccidents, setVisibleAccidents] = useState([]); // Filtrados
   const [directions, setDirections] = useState(null);
   const [travelInfo, setTravelInfo] = useState(null);
   const [showNoAccidentsMsg, setShowNoAccidentsMsg] = useState(false);
@@ -31,13 +32,19 @@ function MapView() {
     fetch("http://localhost:8000/api/accidents")
       .then((res) => res.json())
       .then((data) => {
-        setAllAccidents(data);
-        setVisibleAccidents(data); // mostrar todos al inicio
+        if (Array.isArray(data)) {
+          setAllAccidents(data);
+          setVisibleAccidents(data);
+        } else {
+          console.error("Los datos recibidos no son un array:", data);
+          setAllAccidents([]);
+          setVisibleAccidents([]);
+        }
       })
       .catch((err) => console.error("Error cargando accidentes:", err));
   }, []);
 
-  // 🌍 Calcula la distancia entre dos coordenadas (Haversine)
+  // 🌍 Calcular distancia entre dos coordenadas (Haversine)
   const getDistanceKm = (lat1, lon1, lat2, lon2) => {
     const R = 6371;
     const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -51,8 +58,25 @@ function MapView() {
     return R * c;
   };
 
-  // 🎯 Filtra accidentes cercanos a la ruta (a menos de 1 km)
+const getIconForAccident = (description = "") => {
+  const desc = description.toLowerCase();
+
+  if (desc.includes("constructionworks")) return "/icons/construction.png";
+  if (desc.includes("vehicleobstruction")) return "/icons/vehicle.jpg";
+  if (desc.includes("generalobstruction")) return "/icons/obstacle.png";
+  if (desc.includes("networkmanagement")) return "/icons/traffic.png";
+  if (desc.includes("poorenvironmentconditions")) return "/icons/weather.png";
+  if (desc.includes("animal")) return "/icons/animal.png";
+
+  return "/icons/default.jpg";
+};
+
+
+
+  // 🎯 Filtrar accidentes cercanos a la ruta
   const filterAccidentsInRoute = (route) => {
+    if (!route || !route.overview_path || !Array.isArray(allAccidents)) return;
+
     const path = route.overview_path;
     const filtered = allAccidents.filter((acc) =>
       path.some(
@@ -61,16 +85,11 @@ function MapView() {
       )
     );
 
-    if (filtered.length === 0) {
-      setShowNoAccidentsMsg(true);
-    } else {
-      setShowNoAccidentsMsg(false);
-    }
-
+    setShowNoAccidentsMsg(filtered.length === 0);
     setVisibleAccidents(filtered);
   };
 
-  // 🚗 Calcula la ruta y filtra accidentes
+  // 🚗 Calcular ruta + filtrar accidentes
   const calculateRoute = useCallback(async () => {
     if (!originRef.current.value || !destinationRef.current.value) {
       alert("Introduce origen y destino");
@@ -94,7 +113,6 @@ function MapView() {
         duration: route.duration.text,
       });
 
-      // Filtrar accidentes dentro de la ruta
       filterAccidentsInRoute(result.routes[0]);
     } catch (error) {
       alert("No se pudo calcular la ruta. Revisa los nombres introducidos.");
@@ -102,13 +120,13 @@ function MapView() {
     }
   }, [allAccidents]);
 
-  // 🧹 Limpia todo
+  // 🧹 Limpiar todo
   const clearRoute = () => {
     setDirections(null);
     setTravelInfo(null);
     originRef.current.value = "";
     destinationRef.current.value = "";
-    setVisibleAccidents(allAccidents); // volver a mostrar todos
+    setVisibleAccidents(allAccidents);
     setShowNoAccidentsMsg(false);
   };
 
@@ -133,7 +151,7 @@ function MapView() {
         </button>
       </div>
 
-      {/* Info de tiempo/distancia */}
+      {/* Info ruta */}
       {travelInfo && (
         <div className="travel-info">
           <p>
@@ -143,19 +161,24 @@ function MapView() {
         </div>
       )}
 
-      {/* Mapa principal */}
+      {/* Mapa */}
       <GoogleMap
         zoom={7}
         center={center}
         mapContainerStyle={{ height: "85vh", width: "100%" }}
       >
-        {visibleAccidents.map((a) => (
-          <Marker
-            key={a.id}
-            position={{ lat: a.lat, lng: a.lng }}
-            title={a.description}
-          />
-        ))}
+        {Array.isArray(visibleAccidents) &&
+          visibleAccidents.map((a) => (
+            <Marker
+              key={a.id}
+              position={{ lat: a.lat, lng: a.lng }}
+              title={a.description || "Sin descripción"}
+              icon={{
+                url: getIconForAccident(a.description),
+                scaledSize: new window.google.maps.Size(32, 32),
+              }}
+            />
+          ))}
 
         {directions && <DirectionsRenderer directions={directions} />}
 
