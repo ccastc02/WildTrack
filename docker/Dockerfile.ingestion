@@ -6,15 +6,15 @@ WORKDIR /app
 # Copiar el código de la ingesta
 COPY ./ingestion /app
 
-# Instalar dependencias
-RUN pip install --no-cache-dir psycopg2-binary requests
-
-# Crear el archivo de log y el cron job diario a las 08:00
+# Instalar dependencias necesarias
 RUN apt-get update && apt-get install -y cron && \
-    touch /var/log/ingestion.log && \
-    echo "0 8 * * * python3 /app/main.py >> /var/log/ingestion.log 2>&1" > /etc/cron.d/ingestion-task && \
+    pip install --no-cache-dir psycopg2-binary requests
+
+# Crear el archivo de log y configurar tarea cron cada 15 minutos
+RUN touch /var/log/ingestion.log && \
+    echo "*/15 * * * * python3 /app/main.py >> /var/log/ingestion.log 2>&1" > /etc/cron.d/ingestion-task && \
     chmod 0644 /etc/cron.d/ingestion-task && \
     crontab /etc/cron.d/ingestion-task
 
-# Comando por defecto: iniciar cron en segundo plano
+# Mantener el contenedor en ejecución mostrando el log
 CMD ["bash", "-c", "service cron start && tail -f /var/log/ingestion.log"]
