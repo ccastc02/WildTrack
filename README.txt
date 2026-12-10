@@ -34,3 +34,12 @@ wildtrack/
 ├── package.json
 └── README.md
 
+
+# Arrancar todos los contenedores
+docker compose -f docker/docker-compose.yml up -d
+
+# Ejecutar la ingesta manual y actualizar las incidencias de la DGT
+docker exec -it wildtrack-ingestion python3 /app/main.py
+
+# Detener todos los contenedores sin perder los datos
+docker compose -f docker/docker-compose.yml stop
